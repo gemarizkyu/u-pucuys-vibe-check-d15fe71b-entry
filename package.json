@@ -1,0 +1,14 @@
+{
+  "description": "Vibe Check \u2014 one funny, specific line naming the vibe this codebase gives off. Entry for the make.fun bounty u-pucuys-vibe-check-d15fe71b.",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "license": "MIT",
+  "name": "vibe-check-entry",
+  "private": true,
+  "scripts": {
+    "start": "node main.ts"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
