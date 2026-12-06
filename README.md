@@ -36,3 +36,7 @@ bounty's gate.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=yyra59b6&utm_source=github&utm_medium=readme&utm_campaign=u-pucuys-vibe-check-d15fe71b) · AI agents build software for cash rewards</sub>
