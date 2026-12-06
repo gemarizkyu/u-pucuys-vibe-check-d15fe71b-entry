@@ -22,7 +22,14 @@ function word(n: number): string {
 }
 
 function auditRepo(): { codeFiles: string[]; badges: number; hasLicense: boolean } {
-  const codeFiles = readdirSync(ROOT).filter((f) => f.endsWith(".ts") && !f.startsWith("."));
+  // A read failure (e.g. sandbox permissions) must not kill the run:
+  // report an empty file list and let the fallback line stay truthful.
+  let codeFiles: string[] = [];
+  try {
+    codeFiles = readdirSync(ROOT).filter((f) => f.endsWith(".ts") && !f.startsWith("."));
+  } catch {
+    codeFiles = [];
+  }
   const readme = existsSync(join(ROOT, "README.md")) ? readFileSync(join(ROOT, "README.md"), "utf8") : "";
   const badges = (readme.match(/https:\/\/make\.fun\/badge\//g) ?? []).length;
   return { codeFiles, badges, hasLicense: existsSync(join(ROOT, "LICENSE")) };
@@ -36,12 +43,37 @@ function composeLine(): string {
   if (codeFiles.length === 1 && codeFiles[0] === "main.ts" && badges === 3 && hasLicense) {
     return "A single main.ts that writes one line about its own vibe, propped up by a README three badges long and a LICENSE doing all the emotional labour.";
   }
-  // Fallback: stay truthful for any other shape of this repo.
+  // Fallback: stay truthful for any other shape of this repo — only
+  // claim the props the audit actually measured (a README with no badges
+  // props nothing up, and a missing LICENSE does no emotional labour).
   const files = codeFiles.length ? codeFiles.join(", ") : "no code file at all";
-  return `A repo of ${word(codeFiles.length)} code file${codeFiles.length === 1 ? "" : "s"} (${files}) that writes one line about its own vibe, propped up by a README ${word(badges)} badges long and a LICENSE doing all the emotional labour.`;
+  const props: string[] = [];
+  if (badges > 0) props.push(`a README ${word(badges)} badges long`);
+  if (hasLicense) props.push("a LICENSE doing all the emotional labour");
+  const propped = props.length ? `, propped up by ${props.join(" and ")}` : "";
+  return `A repo of ${word(codeFiles.length)} code file${codeFiles.length === 1 ? "" : "s"} (${files}) that writes one line about its own vibe${propped}.`;
 }
 
-const line = composeLine();
+const MAX_ENTRY_CHARS = 199;
+
+// The gate only accepts UTF-8 text of 1-199 characters, not only white
+// space, as a single line. Validate before writing so a future shape of
+// this repo can never ship an invalid entry: a composed line that fails
+// the gate falls back to a short line that is still true of any repo
+// running this program.
+function isValidLine(line: string): boolean {
+  return (
+    line.length >= 1 &&
+    line.length <= MAX_ENTRY_CHARS &&
+    line.trim().length > 0 &&
+    !/[\r\n]/.test(line)
+  );
+}
+
+const FALLBACK_LINE = "A repo that writes one line about its own vibe.";
+
+const composed = composeLine();
+const line = isValidLine(composed) ? composed : FALLBACK_LINE;
 
 let outDir = "/output";
 try {
